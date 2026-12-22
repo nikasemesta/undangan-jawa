@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kirim Undangan — Guest Link Generator</title>
+
+  <!-- Google Fonts: Cormorant Garamond (Judul) & Plus Jakarta Sans (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & BASE RESET (SERASI DENGAN BURGUNDY VINTAGE)
+       ========================================================================= */
+    :root {
+      --bg-paper: #F6F1E9;
+      --bg-outer: #1E1416;
+      --bg-burgundy: #4A121D;
+      --bg-burgundy-dark: #350B14;
+      --accent-brass: #A6895B;
+      --ink-main: #262122;
+      --ink-secondary: #5E5455;
+      --line-subtle: rgba(74, 18, 29, 0.2);
+      --line-brass: rgba(166, 137, 91, 0.5);
+      --tint-sent: rgba(166, 137, 91, 0.12);
+
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      background-color: var(--bg-outer);
+    }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      color: var(--ink-main);
+      background-color: var(--bg-outer);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       2. EDITORIAL SHELL & PAPER TEXTURE
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: var(--bg-paper);
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        padding: 3rem 2.5rem 5rem;
+        border-left: 1px solid rgba(166, 137, 91, 0.28);
+        border-right: 1px solid rgba(166, 137, 91, 0.28);
+      }
+    }
+
+    /* Tekstur kertas halus tanpa file gambar eksternal */
+    .paper-noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* =========================================================================
+       3. HEADER EDITORIAL
+       ========================================================================= */
+    .page-header {
+      text-align: center;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--line-subtle);
+      margin-bottom: 2.25rem;
+    }
+
+    .eyebrow {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-brass);
+      margin-bottom: 0.4rem;
+    }
+
+    .page-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 7vw, 2.65rem);
+      font-weight: 400;
+      color: var(--bg-burgundy);
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+
+    .page-subtitle {
+      font-size: 0.875rem;
+      color: var(--ink-secondary);
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    /* =========================================================================
+       4. FORM SECTIONS (HAIRLINE EDITORIAL, TANPA CARD-ITIS)
+       ========================================================================= */
+    .form-section {
+      padding-bottom: 2rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .section-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .step-title {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--bg-burgundy);
+    }
+
+    .step-hint {
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+    }
+
+    .editorial-input,
+    .editorial-textarea {
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.35);
+      border: 1px solid var(--line-subtle);
+      border-radius: 2px;
+      padding: 0.8rem 0.95rem;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      color: var(--ink-main);
+      outline: none;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .editorial-input:focus,
+    .editorial-textarea:focus {
+      border-color: var(--bg-burgundy);
+      background-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .editorial-textarea {
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .helper-text {
+      margin-top: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    .helper-text code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--bg-burgundy);
+      background-color: rgba(74, 18, 29, 0.06);
+      padding: 0.1rem 0.35rem;
+      border-radius: 2px;
+    }
+
+    /* =========================================================================
+       5. TEMPLATE SELECTOR TABS
+       ========================================================================= */
+    .template-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    @media (max-width: 420px) {
+      .template-tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tab-btn {
+      padding: 0.7rem 0.75rem;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      background: transparent;
+      border: 1px solid var(--line-subtle);
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--bg-burgundy);
+      color: var(--bg-burgundy);
+    }
+
+    .tab-btn.is-active {
+      background-color: var(--bg-burgundy);
+      border-color: var(--bg-burgundy);
+      color: var(--bg-paper);
+    }
+
+    /* =========================================================================
+       6. BUTTONS
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.85rem 1.35rem;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background-color: var(--bg-burgundy);
+      color: var(--bg-paper);
+      border: 1px solid var(--bg-burgundy);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--bg-burgundy-dark);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--bg-burgundy);
+      border: 1px solid var(--line-subtle);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--bg-burgundy);
+      background-color: rgba(74, 18, 29, 0.05);
+    }
+
+    .btn-sm {
+      padding: 0.55rem 0.85rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+    }
+
+    .btn-wa {
+      background-color: var(--bg-burgundy);
+      color: var(--bg-paper);
+      border: 1px solid var(--bg-burgundy);
+    }
+
+    .btn-wa:hover {
+      background-color: var(--bg-burgundy-dark);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 0;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      color: var(--bg-burgundy);
+    }
+
+    /* =========================================================================
+       7. PROGRESS BAR & GUEST LIST
+       ========================================================================= */
+    .results-section {
+      display: none;
+    }
+
+    .results-section.is-visible {
+      display: block;
+    }
+
+    .progress-bar-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--bg-burgundy);
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-text {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      color: var(--bg-burgundy);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background-color: var(--line-subtle);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent-brass);
+      transition: width 0.35s ease;
+    }
+
+    .guest-list {
+      list-style: none;
+    }
+
+    .guest-row {
+      padding: 1.25rem 0.75rem;
+      border-bottom: 1px solid var(--line-subtle);
+      transition: background-color 0.25s ease;
+    }
+
+    .guest-row.is-sent {
+      background-color: var(--tint-sent);
+    }
+
+    .guest-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .guest-name {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      font-weight: 500;
+      color: var(--bg-burgundy);
+      line-height: 1.2;
+    }
+
+    .status-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border: 1px solid var(--line-subtle);
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .guest-row.is-sent .status-badge {
+      border-color: var(--accent-brass);
+      color: var(--bg-burgundy);
+      background-color: rgba(166, 137, 91, 0.2);
+    }
+
+    .guest-link-preview {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      word-break: break-all;
+      margin-bottom: 0.9rem;
+    }
+
+    .guest-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .guest-actions .btn-sm {
+      flex: 1 1 auto;
+    }
+
+    @media (min-width: 480px) {
+      .guest-actions .btn-sm {
+        flex: 0 1 auto;
+      }
+    }
+
+    .toggle-status-btn {
+      margin-left: auto;
+    }
+
+    /* =========================================================================
+       8. TOAST NOTIFIKASI (PENGGANTI ALERT)
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translate(-50%, 20px);
+      z-index: 100;
+      background-color: var(--bg-burgundy);
+      color: var(--bg-paper);
+      border: 1px solid var(--accent-brass);
+      padding: 0.7rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <div class="paper-noise" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="app-shell">
+    <!-- HEADER -->
+    <header class="page-header">
+      <p class="eyebrow">Alat Pengiriman Undangan</p>
+      <h1 id="header-couple" class="page-title">Kirim Undangan</h1>
+      <p class="page-subtitle">
+        Tempel daftar nama tamu, sesuaikan kata pengantar, lalu kirim tautan undangan personal langsung melalui WhatsApp.
+      </p>
+    </header>
+
+    <!-- LANGKAH 1: URL UNDANGAN -->
+    <section class="form-section">
+      <div class="section-label">
+        <label for="base-url-input" class="step-title">1. Alamat Undangan</label>
+        <span class="step-hint">Otomatis terdeteksi</span>
+      </div>
+      <input
+        id="base-url-input"
+        type="url"
+        class="editorial-input"
+        placeholder="https://domain-anda.com/nama-mempelai/"
+      />
+      <p class="helper-text">
+        Pastikan alamat di atas mengarah ke halaman utama undangan Anda sebelum menyebarkan tautan.
+      </p>
+    </section>
+
+    <!-- LANGKAH 2: TEMPLATE KATA PENGANTAR -->
+    <section class="form-section">
+      <div class="section-label">
+        <label for="message-template" class="step-title">2. Kata Pengantar WhatsApp</label>
+        <span class="step-hint">Dapat diedit bebas</span>
+      </div>
+
+      <div class="template-tabs" role="tablist" aria-label="Pilih Gaya Bahasa">
+        <button type="button" class="tab-btn is-active" data-template="islami" role="tab" aria-selected="true">
+          Formal Islami
+        </button>
+        <button type="button" class="tab-btn" data-template="umum" role="tab" aria-selected="false">
+          Formal Umum
+        </button>
+        <button type="button" class="tab-btn" data-template="santai" role="tab" aria-selected="false">
+          Santai / Teman
+        </button>
+      </div>
+
+      <textarea id="message-template" class="editorial-textarea" rows="8"></textarea>
+      <p class="helper-text">
+        Gunakan <code>[NAMA_TAMU]</code> untuk menyisipkan nama penerima dan <code>[LINK_UNDANGAN]</code> untuk tautan otomatis.
+      </p>
+    </section>
+
+    <!-- LANGKAH 3: DAFTAR NAMA TAMU -->
+    <section class="form-section">
+      <div class="section-label">
+        <label for="guest-list-input" class="step-title">3. Daftar Nama Tamu</label>
+        <span class="step-hint">1 nama per baris</span>
+      </div>
+      <textarea
+        id="guest-list-input"
+        class="editorial-textarea"
+        rows="6"
+        placeholder="Contoh:&#10;Bapak Hendra Wijaya &amp; Ibu&#10;Mas Budi Santoso &amp; Partner&#10;dr. Larasati Wibowo"
+      ></textarea>
+      <div style="margin-top: 1rem;">
+        <button id="btn-generate" type="button" class="btn btn-primary">
+          Buat Daftar Undangan
+        </button>
+      </div>
+    </section>
+
+    <!-- HASIL DAFTAR TAMU & PROGRES -->
+    <section id="results-section" class="results-section" aria-live="polite">
+      <div class="progress-bar-header">
+        <p id="progress-text" class="progress-text">0 dari 0 tamu terkirim</p>
+        <button id="btn-reset-all" type="button" class="btn-ghost">Reset Semua Status</button>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <ul id="guest-list" class="guest-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+       KONFIGURASI TERPUSAT — SESUAIKAN UNTUK SETIAP KLIEN
+       ========================================================================= */
+    const KONFIG_UNDANGAN = {
+      namaMempelai: "Alya & Raka",
+      // Kosongkan ("") agar otomatis mendeteksi URL folder tempat file kirim.html berada.
+      // Contoh jika ingin diisi manual: "https://undanganmu.com/alya-raka/"
+      baseUrl: ""
+    };
+
+    /* =========================================================================
+       LOGIKA GUEST LINK GENERATOR
+       ========================================================================= */
+    (function () {
+      const STORAGE_SENT_KEY = "kirim_undangan_sent_" + KONFIG_UNDANGAN.namaMempelai.toLowerCase().replace(/\s+/g, "_");
+      const STORAGE_LIST_KEY = "kirim_undangan_list_" + KONFIG_UNDANGAN.namaMempelai.toLowerCase().replace(/\s+/g, "_");
+
+      const TEMPLATES = {
+        islami:
+          "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n" +
+          "Kepada Yth. Bapak/Ibu/Saudara/i [NAMA_TAMU],\n\n" +
+          "Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami, " +
+          KONFIG_UNDANGAN.namaMempelai +
+          ".\n\n" +
+          "Informasi lengkap mengenai acara dapat dilihat melalui tautan berikut:\n" +
+          "[LINK_UNDANGAN]\n\n" +
+          "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu.\n\n" +
+          "Wassalamu'alaikum Warahmatullahi Wabarakatuh.\n" +
+          "Kami yang berbahagia,\n" +
+          KONFIG_UNDANGAN.namaMempelai,
+
+        umum:
+          "Salam sejahtera.\n\n" +
+          "Kepada Yth. Bapak/Ibu/Saudara/i [NAMA_TAMU],\n\n" +
+          "Tanpa mengurangi rasa hormat, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia pernikahan kami, " +
+          KONFIG_UNDANGAN.namaMempelai +
+          ".\n\n" +
+          "Rincian acara dan konfirmasi kehadiran dapat diakses melalui tautan berikut:\n" +
+          "[LINK_UNDANGAN]\n\n" +
+          "Kehadiran serta doa restu Bapak/Ibu/Saudara/i merupakan kebahagiaan yang sangat berarti bagi kami.\n\n" +
+          "Hormat kami,\n" +
+          KONFIG_UNDANGAN.namaMempelai,
+
+        santai:
+          "Halo [NAMA_TAMU],\n\n" +
+          "Akhirnya hari yang ditunggu datang juga. Aku dan pasangan mengundang kamu untuk hadir dan ikut merayakan hari pernikahan kami (" +
+          KONFIG_UNDANGAN.namaMempelai +
+          ").\n\n" +
+          "Detail lengkap jadwal dan lokasi ada di undangan digital ini ya:\n" +
+          "[LINK_UNDANGAN]\n\n" +
+          "Ditunggu kehadiran dan doa terbaiknya. Sampai jumpa di hari bahagia kami!"
+      };
+
+      let currentGuests = [];
+      let sentMap = {};
+      let toastTimer = null;
+
+      // Elemen DOM
+      const headerCoupleEl = document.getElementById("header-couple");
+      const baseUrlInput = document.getElementById("base-url-input");
+      const templateTabs = document.querySelectorAll(".tab-btn");
+      const messageTemplateEl = document.getElementById("message-template");
+      const guestListInput = document.getElementById("guest-list-input");
+      const btnGenerate = document.getElementById("btn-generate");
+      const resultsSection = document.getElementById("results-section");
+      const progressTextEl = document.getElementById("progress-text");
+      const progressFillEl = document.getElementById("progress-fill");
+      const btnResetAll = document.getElementById("btn-reset-all");
+      const guestListEl = document.getElementById("guest-list");
+      const toastEl = document.getElementById("toast");
+
+      // Notifikasi Toast (pengganti alert)
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("is-visible");
+        }, 2400);
+      }
+
+      // Deteksi URL folder saat ini tanpa "kirim.html"
+      function detectBaseUrl() {
+        if (KONFIG_UNDANGAN.baseUrl && KONFIG_UNDANGAN.baseUrl.trim()) {
+          return KONFIG_UNDANGAN.baseUrl.trim();
+        }
+        try {
+          const loc = window.location;
+          if (loc.protocol === "http:" || loc.protocol === "https:") {
+            const cleanPath = loc.pathname.replace(/kirim\.html$/i, "");
+            return loc.origin + cleanPath;
+          }
+        } catch (e) {}
+        return "https://domain-anda.com/undangan/";
+      }
+
+      // Salin teks ke clipboard (kompatibel iFrame)
+      function copyText(text) {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+        }
+        document.body.removeChild(temp);
+      }
+
+      // Baca & simpan status terkirim di localStorage
+      function loadSentMap() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SENT_KEY);
+          sentMap = raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          sentMap = {};
+        }
+      }
+
+      function saveSentMap() {
+        try {
+          localStorage.setItem(STORAGE_SENT_KEY, JSON.stringify(sentMap));
+        } catch (e) {}
+      }
+
+      // Bangun URL unik untuk tamu
+      function buildGuestLink(guestName) {
+        let base = baseUrlInput.value.trim() || detectBaseUrl();
+        const separator = base.includes("?") ? "&" : "?";
+        return `${base}${separator}to=${encodeURIComponent(guestName)}`;
+      }
+
+      // Bangun pesan WhatsApp lengkap
+      function buildFullMessage(guestName, link) {
+        const tpl = messageTemplateEl.value;
+        return tpl
+          .replace(/\[NAMA_TAMU\]/g, guestName)
+          .replace(/\[LINK_UNDANGAN\]/g, link);
+      }
+
+      // Perbarui ringkasan progres
+      function updateProgress() {
+        const total = currentGuests.length;
+        const sentCount = currentGuests.filter((name) => Boolean(sentMap[name])).length;
+        progressTextEl.textContent = `${sentCount} dari ${total} tamu terkirim`;
+        const pct = total > 0 ? Math.round((sentCount / total) * 100) : 0;
+        progressFillEl.style.width = `${pct}%`;
+      }
+
+      // Render daftar tamu
+      function renderGuestList() {
+        guestListEl.innerHTML = "";
+
+        if (currentGuests.length === 0) {
+          resultsSection.classList.remove("is-visible");
+          return;
+        }
+
+        resultsSection.classList.add("is-visible");
+
+        currentGuests.forEach((name) => {
+          const link = buildGuestLink(name);
+          const isSent = Boolean(sentMap[name]);
+
+          const li = document.createElement("li");
+          li.className = "guest-row" + (isSent ? " is-sent" : "");
+
+          // Bagian atas: Nama & Badge Status
+          const topRow = document.createElement("div");
+          topRow.className = "guest-row-top";
+
+          const nameEl = document.createElement("span");
+          nameEl.className = "guest-name";
+          nameEl.textContent = name;
+
+          const badgeEl = document.createElement("span");
+          badgeEl.className = "status-badge";
+          badgeEl.textContent = isSent ? "Terkirim" : "Belum";
+
+          topRow.appendChild(nameEl);
+          topRow.appendChild(badgeEl);
+
+          // Pratinjau Link Unik
+          const linkEl = document.createElement("p");
+          linkEl.className = "guest-link-preview";
+          linkEl.textContent = link;
+
+          // Baris Tombol Aksi
+          const actionsEl = document.createElement("div");
+          actionsEl.className = "guest-actions";
+
+          // 1. Tombol Kirim WA
+          const btnWa = document.createElement("button");
+          btnWa.type = "button";
+          btnWa.className = "btn btn-sm btn-wa";
+          btnWa.textContent = "Kirim WA";
+          btnWa.addEventListener("click", () => {
+            const fullMsg = buildFullMessage(name, buildGuestLink(name));
+            window.open(`https://wa.me/?text=${encodeURIComponent(fullMsg)}`, "_blank", "noopener,noreferrer");
+            sentMap[name] = true;
+            saveSentMap();
+            renderGuestList();
+          });
+
+          // 2. Tombol Salin Pesan
+          const btnCopyMsg = document.createElement("button");
+          btnCopyMsg.type = "button";
+          btnCopyMsg.className = "btn btn-sm btn-outline";
+          btnCopyMsg.textContent = "Salin Pesan";
+          btnCopyMsg.addEventListener("click", () => {
+            const fullMsg = buildFullMessage(name, buildGuestLink(name));
+            copyText(fullMsg);
+            sentMap[name] = true;
+            saveSentMap();
+            renderGuestList();
+            showToast(`Pesan untuk ${name} berhasil disalin.`);
+          });
+
+          // 3. Tombol Salin Link
+          const btnCopyLink = document.createElement("button");
+          btnCopyLink.type = "button";
+          btnCopyLink.className = "btn btn-sm btn-outline";
+          btnCopyLink.textContent = "Salin Link";
+          btnCopyLink.addEventListener("click", () => {
+            copyText(buildGuestLink(name));
+            showToast(`Tautan untuk ${name} berhasil disalin.`);
+          });
+
+          // 4. Tombol Toggle Status
+          const btnToggle = document.createElement("button");
+          btnToggle.type = "button";
+          btnToggle.className = "btn-ghost toggle-status-btn";
+          btnToggle.textContent = isSent ? "Tandai Belum" : "Tandai Terkirim";
+          btnToggle.addEventListener("click", () => {
+            sentMap[name] = !sentMap[name];
+            saveSentMap();
+            renderGuestList();
+          });
+
+          actionsEl.appendChild(btnWa);
+          actionsEl.appendChild(btnCopyMsg);
+          actionsEl.appendChild(btnCopyLink);
+          actionsEl.appendChild(btnToggle);
+
+          li.appendChild(topRow);
+          li.appendChild(linkEl);
+          li.appendChild(actionsEl);
+          guestListEl.appendChild(li);
+        });
+
+        updateProgress();
+      }
+
+      // Parse daftar tamu dari textarea
+      function parseAndGenerate() {
+        const rawLines = guestListInput.value.split(/\r?\n/);
+        const cleaned = rawLines
+          .map((line) => line.replace(/\s+/g, " ").trim())
+          .filter((line) => line.length > 0);
+
+        if (cleaned.length === 0) {
+          showToast("Masukkan minimal satu nama tamu terlebih dahulu.");
+          return;
+        }
+
+        // Hapus duplikat persis sambil menjaga urutan
+        currentGuests = Array.from(new Set(cleaned));
+        try {
+          localStorage.setItem(STORAGE_LIST_KEY, currentGuests.join("\n"));
+        } catch (e) {}
+
+        renderGuestList();
+        resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        showToast(`${currentGuests.length} tautan undangan siap dikirim.`);
+      }
+
+      // Inisialisasi Halaman
+      function init() {
+        headerCoupleEl.textContent = `Kirim Undangan — ${KONFIG_UNDANGAN.namaMempelai}`;
+        document.title = `Kirim Undangan — ${KONFIG_UNDANGAN.namaMempelai}`;
+        baseUrlInput.value = detectBaseUrl();
+        messageTemplateEl.value = TEMPLATES.islami;
+        loadSentMap();
+
+        // Pulihkan daftar tamu terakhir jika ada
+        try {
+          const savedList = localStorage.getItem(STORAGE_LIST_KEY);
+          if (savedList) {
+            guestListInput.value = savedList;
+            currentGuests = savedList.split("\n").filter(Boolean);
+            renderGuestList();
+          }
+        } catch (e) {}
+
+        // Ganti Template Kata Pengantar
+        templateTabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            templateTabs.forEach((t) => {
+              t.classList.remove("is-active");
+              t.setAttribute("aria-selected", "false");
+            });
+            tab.classList.add("is-active");
+            tab.setAttribute("aria-selected", "true");
+            const key = tab.getAttribute("data-template");
+            if (TEMPLATES[key]) {
+              messageTemplateEl.value = TEMPLATES[key];
+            }
+          });
+        });
+
+        // Perbarui pratinjau link jika URL diubah
+        baseUrlInput.addEventListener("input", () => {
+          if (currentGuests.length > 0) renderGuestList();
+        });
+
+        btnGenerate.addEventListener("click", parseAndGenerate);
+
+        // Reset semua status terkirim
+        btnResetAll.addEventListener("click", () => {
+          sentMap = {};
+          saveSentMap();
+          renderGuestList();
+          showToast("Seluruh status pengiriman berhasil direset.");
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
